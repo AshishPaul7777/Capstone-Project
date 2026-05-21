@@ -1,0 +1,7 @@
+mcp
+prophet
+scikit-learn
+pandas
+numpy
+google-generativeai
+pydantic

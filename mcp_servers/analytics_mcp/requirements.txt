@@ -1,0 +1,5 @@
+mcp
+httpx
+asyncpg
+redis
+chromadb

@@ -1,0 +1,7 @@
+mcp
+pandas
+weasyprint
+jinja2
+gspread
+google-auth
+minio
