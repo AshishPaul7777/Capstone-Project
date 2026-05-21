@@ -117,6 +117,47 @@ def _render_ragas_trend(trend: list) -> None:
     st.plotly_chart(fig, use_container_width=True)
 
 
+def _render_forecast() -> None:
+    resp = api.get("/dashboard/forecast", params={"days_history": 30, "periods": 7})
+    if resp.status_code != 200:
+        st.caption("Forecast unavailable.")
+        return
+    data = resp.json()
+    history = data.get("history", [])
+    forecast = data.get("forecast", [])
+    note = data.get("note")
+    if note:
+        st.caption(note)
+    if not history and not forecast:
+        return
+    fig = go.Figure()
+    if history:
+        hdf = pd.DataFrame(history)
+        fig.add_trace(go.Scatter(
+            x=hdf["ds"], y=hdf["y"], mode="lines+markers",
+            name="actual daily events", line=dict(color="#3aa6ff"),
+        ))
+    if forecast:
+        fdf = pd.DataFrame(forecast)
+        fig.add_trace(go.Scatter(
+            x=fdf["ds"], y=fdf["yhat"], mode="lines+markers",
+            name="forecast", line=dict(color="#ffaf3a", dash="dash"),
+        ))
+        # confidence band
+        fig.add_trace(go.Scatter(
+            x=list(fdf["ds"]) + list(fdf["ds"][::-1]),
+            y=list(fdf["yhat_upper"]) + list(fdf["yhat_lower"][::-1]),
+            fill="toself", fillcolor="rgba(255,175,58,0.15)",
+            line=dict(width=0), name="95% confidence",
+            hoverinfo="skip",
+        ))
+    fig.update_layout(
+        height=320, margin=dict(l=10, r=10, t=20, b=10),
+        xaxis_title="date", yaxis_title="events / day",
+    )
+    st.plotly_chart(fig, use_container_width=True)
+
+
 def _render_feedback_by_intent() -> None:
     resp = api.get("/dashboard/feedback-by-intent", params={"days": 7})
     if resp.status_code != 200:
@@ -228,6 +269,9 @@ def render() -> None:
 
     st.subheader("RAGAS trend (last 7 days)")
     _render_ragas_trend(metrics.get("ragas_trend", []))
+
+    st.subheader("Prophet forecast — daily event volume (next 7 days)")
+    _render_forecast()
 
     st.subheader("Feedback by intent (last 7 days)")
     _render_feedback_by_intent()

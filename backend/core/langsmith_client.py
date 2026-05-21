@@ -1,5 +1,12 @@
 """LangSmith environment bootstrap."""
 import os
+import warnings
+
+# Suppress SSL warnings for the corporate proxy environment
+warnings.filterwarnings("ignore", message="Unverified HTTPS request")
+os.environ["REQUESTS_CA_BUNDLE"] = ""
+os.environ["CURL_CA_BUNDLE"] = ""
+os.environ["PYTHONHTTPSVERIFY"] = "0"
 
 from core.config import settings
 

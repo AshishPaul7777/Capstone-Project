@@ -29,3 +29,4 @@ redpanda-data/
 data/
 reports_output/
 service_account.json
+backend/corporate_ca.crt

@@ -98,9 +98,27 @@ def _render_analytics() -> None:
         st.caption(f"Session `{sid[:8]}` · created {data.get('created_at', '')}")
 
 
+def _render_export_button() -> None:
+    sid = st.session_state["session_id"]
+    if st.button("📄 Export this session as PDF", use_container_width=True):
+        with st.spinner("Generating PDF..."):
+            resp = api.get(f"/sessions/{sid}/export")
+        if resp.status_code == 200:
+            data = resp.json()
+            url = data.get("url")
+            if url:
+                st.success("PDF ready.")
+                st.markdown(f"**[⬇ Download PDF]({url})** — link valid 24h")
+            else:
+                st.warning("PDF generated but no download URL was returned.")
+        else:
+            st.error(f"Export failed: {resp.text}")
+
+
 def render() -> None:
     st.title("Chat")
     _render_sidebar()
+    _render_export_button()
     _render_analytics()
 
     if "messages" not in st.session_state:

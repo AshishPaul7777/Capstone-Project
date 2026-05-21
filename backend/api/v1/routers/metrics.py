@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from fastapi import APIRouter
 
+from core.mcp_client import mcp_client
 from repositories.anomaly_repository import AnomalyRepository
 from repositories.event_repository import EventRepository
 from repositories.feedback_repository import FeedbackRepository
@@ -28,6 +29,34 @@ async def metrics() -> dict:
         "feedback": sentiment,
         "ragas_trend": trend,
     }
+
+
+@router.get("/forecast")
+async def forecast_daily_volume(days_history: int = 30, periods: int = 7) -> dict:
+    """Prophet forecast of daily chat volume for the next `periods` days,
+    based on `days_history` of historical event counts."""
+    from collections import Counter
+    events = await _events.recent(days=days_history)
+    if not events:
+        return {"history": [], "forecast": [], "note": "no historical events"}
+
+    # Bucket events into per-day counts
+    by_day: Counter = Counter()
+    for e in events:
+        if e.timestamp:
+            by_day[e.timestamp.date().isoformat()] += 1
+
+    history = [{"ds": day, "y": float(count)}
+               for day, count in sorted(by_day.items())]
+
+    if len(history) < 3:
+        return {"history": history, "forecast": [],
+                "note": "need at least 3 days of history for forecast"}
+
+    fc = await mcp_client.call(
+        "forecast", "run_prophet", {"series": history, "periods": periods},
+    )
+    return {"history": history, "forecast": fc.get("forecast", [])}
 
 
 @router.get("/feedback-by-intent")
